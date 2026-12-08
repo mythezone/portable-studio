@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "portable.apps.uishowcase",
+  "name": "Portable UI & Engine Showcase",
+  "kind": "app",
+  "version": "0.1.0",
+  "variant": "love-sdk",
+  "platforms": ["linux", "android"],
+  "runtime": {
+    "type": "love",
+    "version": "11.5"
+  },
+  "entry": "main.lua",
+  "display": {
+    "orientation": "landscape",
+    "fit": "reflow",
+    "aspects": ["3:2", "4:3", "1:1", "16:9"],
+    "fps": 60
+  },
+  "controls": {
+    "navigation": "gamepad",
+    "mapping": "physical-v1",
+    "touch": "none",
+    "requiredCaps": []
+  },
+  "permissions": {
+    "grants": ["storage_local", "haptics"],
+    "origins": []
+  },
+  "ota": {
+    "registry": "portable-official",
+    "channel": "beta",
+    "saveFormat": 1
+  }
+}

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portable Studio — 用自然语言开发、试玩与发布复古掌机游戏</title>
+  <meta name="description" content="面向开源掌机（RG351P / 3:2 / 4:3 / 1:1 / 16:9）的非传统 IDE 可视化工作台：连接本地 CLI Harness，用自然语言构建 Lua / LÖVE 11.5 游戏、实时仿真试玩并一键打包。" />
+  <link rel="icon" type="image/png" href="assets/icon-1024.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top">
+        <img src="assets/icon-1024.png" alt="Portable Studio Icon" />
+        <span>Portable Studio</span>
+        <span class="serial-tag" id="dmg-version-badge">v0.1.0 · macOS 14+</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#workbench">自适应屏幕测试台</a>
+        <a href="#workflow">五段式工作流</a>
+        <a href="#harnesses">Harness CLI</a>
+        <a href="#download">下载与签名校验</a>
+        <a href="privacy.html">隐私政策</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">HANDHELD WORKBENCH · ZERO FILE-TREE IDE</span>
+          <h1>用自然语言，为开源掌机<br />制作、试玩并发布游戏</h1>
+          <p class="hero-lead">
+            拒绝繁琐的传统源码树和配置文件编辑器。打开任意项目目录，选用你本机已安装的 CLI Harness
+            （<code>codex</code> / <code>claude</code> / <code>agy</code> / <code>grok</code> / <code>kimi</code> / <code>codexhost</code>），
+            通过自然语言驱动 <strong>LÖVE 11.5 (LuaJIT 5.1)</strong> 自适应多屏 SDK、素材调色、故障仿真试玩，直至打包进 UniStore 仓库并推送至 RG351P 实机。
+          </p>
+
+          <div class="cta-row">
+            <a
+              class="btn btn-primary"
+              data-dmg-link
+              href="https://github.com/mythezone/portable-studio/releases/download/v0.1.0/PortableStudio-0.1.0-macOS-arm64.dmg"
+            >
+              下载 macOS 版 (.dmg · Apple Silicon)
+            </a>
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/mythezone/portable-studio"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              查看 GitHub 源码仓库
+            </a>
+          </div>
+
+          <div class="release-strip">
+            <span>安装包：<code id="dmg-size">0.98 MB (arm64 · ad-hoc)</code></span>
+            <span>SHA-256：<code id="dmg-sha256">9ffc6b272c8ca3ddaf2a1e23de21b1946efb76aadd5b48f202e56c17f9d9118b</code></span>
+            <button type="button" class="copy-mini" data-copy-target="dmg-sha256">复制校验和</button>
+          </div>
+        </div>
+
+        <aside class="spec-card" aria-label="Hardware & SDK specification summary">
+          <div class="spec-card-header">
+            <div class="spec-card-title">
+              <img src="assets/icon-1024.png" alt="" />
+              <div>
+                <div>Portable Studio Desktop</div>
+                <div class="mono" style="font-size: 11px; color: var(--ink-muted);">com.muiao.portable.studio</div>
+              </div>
+            </div>
+            <span class="serial-tag">MAS + DIRECT</span>
+          </div>
+
+          <div class="spec-kv">
+            <div class="kv-item">
+              <div class="kv-label">目标屏幕比例</div>
+              <div class="kv-value">3:2 · 4:3 · 1:1 · 16:9</div>
+            </div>
+            <div class="kv-item">
+              <div class="kv-label">掌机运行时</div>
+              <div class="kv-value">LÖVE 11.5 / LuaJIT 5.1</div>
+            </div>
+            <div class="kv-item">
+              <div class="kv-label">主题引擎</div>
+              <div class="kv-value">5 套 WCAG 校验主题</div>
+            </div>
+            <div class="kv-item">
+              <div class="kv-label">输入架构</div>
+              <div class="kv-value">物理 -&gt; 动作 -&gt; 字形 3 层</div>
+            </div>
+          </div>
+
+          <div class="kv-label" style="margin-bottom: 6px;">本机自动探测 Harness CLI</div>
+          <div class="cli-chips">
+            <span class="cli-chip">codex</span>
+            <span class="cli-chip">claude</span>
+            <span class="cli-chip">agy</span>
+            <span class="cli-chip">grok</span>
+            <span class="cli-chip">kimi</span>
+            <span class="cli-chip">codexhost</span>
+            <span class="cli-chip">127.0.0.1:18420 Bridge</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band-light" id="workbench">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>自适应屏幕与主题试验台</h2>
+            <p class="section-sub">点击左侧比例与主题，或直接在右侧虚拟掌机按下 D-Pad 与 [X]/[Y] 键体验三层输入架构。</p>
+          </div>
+          <span class="mono" style="font-size: 12px; color: var(--ink-muted);">sdk/lua/portable/{display,theme,input,ui}.lua</span>
+        </div>
+
+        <div class="bench-layout">
+          <div class="bench-controls">
+            <div class="control-group">
+              <div class="control-label">
+                <span>1. 屏幕比例 / Viewport</span>
+                <span>ASPECT</span>
+              </div>
+              <div class="pill-grid">
+                <button type="button" class="bench-btn" data-ratio="3:2">
+                  <span>3:2 横屏</span>
+                  <span class="sub">480×320 · RG351P</span>
+                </button>
+                <button type="button" class="bench-btn" data-ratio="4:3">
+                  <span>4:3 经典</span>
+                  <span class="sub">640×480 · RG35XX</span>
+                </button>
+                <button type="button" class="bench-btn" data-ratio="1:1">
+                  <span>1:1 方屏</span>
+                  <span class="sub">720×720 · RGB30</span>
+                </button>
+                <button type="button" class="bench-btn" data-ratio="16:9">
+                  <span>16:9 宽屏</span>
+                  <span class="sub">1280×720 · Smart Pro</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>2. 实时主题 / WCAG 5 套</span>
+                <span>THEME</span>
+              </div>
+              <div class="theme-list">
+                <button type="button" class="theme-btn" data-theme="midnight-neon">
+                  <span>Midnight Neon</span>
+                  <span class="swatch-pair">
+                    <span class="swatch" style="background:#070B12"></span>
+                    <span class="swatch" style="background:#5CFFE6"></span>
+                    <span class="swatch" style="background:#FF4D8D"></span>
+                  </span>
+                </button>
+                <button type="button" class="theme-btn" data-theme="dmg-olive">
+                  <span>DMG Olive</span>
+                  <span class="swatch-pair">
+                    <span class="swatch" style="background:#C6D4A4"></span>
+                    <span class="swatch" style="background:#9BBC0F"></span>
+                    <span class="swatch" style="background:#0F380F"></span>
+                  </span>
+                </button>
+                <button type="button" class="theme-btn" data-theme="famicom-classic">
+                  <span>Famicom Classic</span>
+                  <span class="swatch-pair">
+                    <span class="swatch" style="background:#1A120E"></span>
+                    <span class="swatch" style="background:#C8102E"></span>
+                    <span class="swatch" style="background:#E6B325"></span>
+                  </span>
+                </button>
+                <button type="button" class="theme-btn" data-theme="amoled-black">
+                  <span>AMOLED Black</span>
+                  <span class="swatch-pair">
+                    <span class="swatch" style="background:#000000"></span>
+                    <span class="swatch" style="background:#7CFFB2"></span>
+                    <span class="swatch" style="background:#FFD56A"></span>
+                  </span>
+                </button>
+                <button type="button" class="theme-btn" data-theme="paper-light">
+                  <span>Paper Light</span>
+                  <span class="swatch-pair">
+                    <span class="swatch" style="background:#F7F4EC"></span>
+                    <span class="swatch" style="background:#0E3A78"></span>
+                    <span class="swatch" style="background:#9A3412"></span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="handheld-stage">
+            <div class="chassis-bar">
+              <span><span class="led-dot"></span><span id="chassis-device">RG351P / GBA (3:2 · 480x320)</span></span>
+              <span id="chassis-theme">Midnight Neon</span>
+            </div>
+
+            <div class="lcd-frame">
+              <div id="lcd-screen" class="lcd-screen">
+                <div class="lcd-hud">
+                  <span>PORTABLE UI SDK</span>
+                  <span class="lcd-pill" id="lcd-hud-ratio">3:2 480x320</span>
+                  <span id="lcd-hud-theme">MIDNIGHT-NEON</span>
+                </div>
+
+                <div class="lcd-grid" id="lcd-grid"></div>
+
+                <div class="lcd-hints">
+                  <span><b>[A]</b> LAUNCH</span>
+                  <span><b>[B]</b> BACK</span>
+                  <span><b>[X]</b> THEME</span>
+                  <span><b>[Y]</b> RATIO</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pad-bar">
+              <div class="pad-group" aria-label="Virtual D-Pad">
+                <button type="button" class="hw-btn" id="pad-left">◀ LEFT</button>
+                <button type="button" class="hw-btn" id="pad-up">▲ UP</button>
+                <button type="button" class="hw-btn" id="pad-down">▼ DOWN</button>
+                <button type="button" class="hw-btn" id="pad-right">RIGHT ▶</button>
+              </div>
+              <div class="mapping-readout" id="mapping-readout">IDLE -&gt; FOCUS_GRID[0] -&gt; [A] PLAY</div>
+              <div class="pad-group" aria-label="Virtual Action Buttons">
+                <button type="button" class="hw-btn accent" id="btn-a">A</button>
+                <button type="button" class="hw-btn" id="btn-b">B</button>
+                <button type="button" class="hw-btn" id="btn-x">X (主题)</button>
+                <button type="button" class="hw-btn" id="btn-y">Y (比例)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band-dark" id="workflow">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>五段式非 IDE 可视化工作流</h2>
+            <p class="section-sub">面向 Vibe Coding 与掌机实机测试打造的桌面应用架构，完全隐藏传统代码树与终端配置负担。</p>
+          </div>
+          <span class="mono" style="font-size: 12px; color: var(--brass);">studio/macos/PortableStudio</span>
+        </div>
+
+        <div class="stage-grid">
+          <article class="stage-card">
+            <div class="stage-num">STAGE 01 · VIBE BUILD</div>
+            <h3>自然语言生成与迭代</h3>
+            <p>选择一个本地工作区与已安装 Harness（如 codex / claude / agy / grok），输入玩法描述即流式输出变更摘要与试玩目标。</p>
+          </article>
+          <article class="stage-card">
+            <div class="stage-num">STAGE 02 · ASSET FORGE</div>
+            <h3>精灵与清单资产工坊</h3>
+            <p>内建 Pixel Grid 规格检查与 5 套调色板约束，生成后自动写入 <code>portable.manifest.json</code> 资产字段。</p>
+          </article>
+          <article class="stage-card">
+            <div class="stage-num">STAGE 03 · CONTROLS & THEME</div>
+            <h3>三层输入与多屏主题</h3>
+            <p>物理按键 -&gt; 逻辑动作 -&gt; 字形分离重映射，配对 Xbox / Nintendo 标签切换与方向焦点网格测试。</p>
+          </article>
+          <article class="stage-card">
+            <div class="stage-num">STAGE 04 · PLAYTEST & SIM</div>
+            <h3>仿真试玩与故障注入</h3>
+            <p>一键呼出 LÖVE 11.5 窗口或 RG351P 仿真器，可注入低电量、Wi-Fi 断线、USB 热插拔与摇杆死区漂移。</p>
+          </article>
+          <article class="stage-card">
+            <div class="stage-num">STAGE 05 · PACKAGE & SHIP</div>
+            <h3>一键打包与无线推送</h3>
+            <p>校验 Schema 与自检退出码，生成 <code>.love</code> 与启动脚本、更新 <code>store.unistore.json</code>，支持 Wi-Fi 直传掌机或提 PR。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band-light" id="harnesses">
+      <div class="container two-col">
+        <div class="paper-box">
+          <h3>本地 Harness CLI 与双模合规架构</h3>
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Harness / 模式</th>
+                <th>直装 DMG 版</th>
+                <th>Mac App Store 沙盒版</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>codex / claude / agy</code><br /><small>grok / kimi / codexhost</small></td>
+                <td>直接子进程调用本机 CLI（Hardened Runtime）</td>
+                <td>通过 <code>127.0.0.1:18420</code> Companion Bridge 转发</td>
+              </tr>
+              <tr>
+                <td>零依赖试玩与审核模式</td>
+                <td>支持开启内嵌示例工程 Pocket Shift</td>
+                <td>默认内置 Pocket Shift 工作区，离线审核可直接通关</td>
+              </tr>
+              <tr>
+                <td>掌机仿真与同步</td>
+                <td>直接调用 <code>love</code> / <code>simulator/simctl.py</code></td>
+                <td>沙盒内预览渲染 + Loopback 桥接触发本机仿真器</td>
+              </tr>
+              <tr>
+                <td>Windows 版本状态</td>
+                <td colspan="2">架构骨架已在 <code>studio/windows/README.md</code> 与统一 Schema <code>portable-studio.schema.json</code> 预留。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="paper-box" id="download">
+          <h3>下载、校验与本地启动</h3>
+          <p style="font-size: 14px; color: var(--ink-muted); margin-top: 0;">
+            当前发布为 Apple Silicon (<code>arm64</code>) macOS 14.0+ 镜像，所有构建产线均在 GitHub Releases 与 GitLab 主仓库保持可复现追溯。
+          </p>
+          <div class="cta-row" style="margin-bottom: 12px;">
+            <a
+              class="btn btn-paper"
+              data-dmg-link
+              href="https://github.com/mythezone/portable-studio/releases/download/v0.1.0/PortableStudio-0.1.0-macOS-arm64.dmg"
+            >
+              下载 PortableStudio-0.1.0-macOS-arm64.dmg
+            </a>
+            <a class="btn btn-secondary" style="color:var(--ink); border-color:var(--paper-border); background:#fff;" href="assets/dmg-sha256.txt" target="_blank">
+              dmg-sha256.txt
+            </a>
+          </div>
+          <pre class="code-block" id="verify-cmd">shasum -a 256 PortableStudio-0.1.0-macOS-arm64.dmg
+# 可选：为 Mac App Store 沙盒版启动本地 Loopback Bridge
+python3 studio/bridge/portable-studio-bridge.py --port 18420</pre>
+          <p style="font-size: 12px; color: var(--ink-muted); margin-bottom: 0;">
+            注：如遇 macOS 首次打开提示（未公证 Ad-Hoc 构建），可在「系统设置 -> 隐私与安全性」点击“仍要打开”，或在本地克隆仓库运行
+            <code>bash studio/macos/scripts/build-macos-app.sh</code> 使用你自己的 Developer ID 证书重签。
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>Portable Studio · MIT License · 适配 LÖVE 11.5 (LuaJIT 5.1) &amp; RG351P 开源掌机生态</div>
+      <div class="footer-links">
+        <a href="https://github.com/mythezone/portable-studio" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/mythezone/portable-studio/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

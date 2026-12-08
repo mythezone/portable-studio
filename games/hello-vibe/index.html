@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hello Vibe · Portable Console Starter</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --panel: #0f1726;
+      --cyan: #38bdf8;
+      --mint: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script>
+(() => {
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d");
+
+  const state = {
+    mode: "title", // "title" | "play" | "pause" | "gameover"
+    layout: "xbox", // "xbox" | "ns"
+    showSafeZone: true,
+    score: 0,
+    highScore: Number(localStorage.getItem("portable.hellovibe.best") || 0),
+    hp: 3,
+    time: 0,
+    fps: 60,
+    comboHoldMs: 0,
+    player: { x: 0.5, y: 0.55, vx: 0, vy: 0, dashCd: 0, fireCd: 0, invuln: 0 },
+    bullets: [],
+    targets: [],
+    sparks: [],
+    spawnTimer: 0,
+    menuIdx: 0,
+    prevButtons: new Set(),
+    keys: new Set(),
+    inputDebug: { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, active: [], source: "Keyboard" }
+  };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(320, Math.floor(window.innerWidth * dpr));
+    canvas.height = Math.max(240, Math.floor(window.innerHeight * dpr));
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  window.addEventListener("keydown", (e) => {
+    state.keys.add(e.code);
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+      e.preventDefault();
+    }
+  });
+  window.addEventListener("keyup", (e) => state.keys.delete(e.code));
+
+  function glyph(action) {
+    if (action === "confirm") return state.layout === "xbox" ? "A(南)" : "A(东)";
+    if (action === "cancel") return state.layout === "xbox" ? "B(东)" : "B(南)";
+    if (action === "safe") return state.layout === "xbox" ? "X(西)" : "Y(西)";
+    return action;
+  }
+
+  function pollInput(dtMs) {
+    const pressed = new Set();
+    let lx = 0, ly = 0, rx = 0, ry = 0, lt = 0, rt = 0;
+    let source = "Keyboard";
+
+    // Keyboard fallback
+    if (state.keys.has("ArrowLeft") || state.keys.has("KeyA")) { lx -= 1; pressed.add("left"); }
+    if (state.keys.has("ArrowRight") || state.keys.has("KeyD")) { lx += 1; pressed.add("right"); }
+    if (state.keys.has("ArrowUp") || state.keys.has("KeyW")) { ly -= 1; pressed.add("up"); }
+    if (state.keys.has("ArrowDown") || state.keys.has("KeyS")) { ly += 1; pressed.add("down"); }
+    if (state.keys.has("Space") || state.keys.has("Enter") || state.keys.has("KeyJ")) pressed.add("south");
+    if (state.keys.has("ShiftLeft") || state.keys.has("KeyK")) pressed.add("east");
+    if (state.keys.has("KeyX")) pressed.add("west");
+    if (state.keys.has("KeyM")) pressed.add("select");
+    if (state.keys.has("KeyP") || state.keys.has("Escape")) pressed.add("start");
+    if (state.keys.has("KeyE")) rt = 1;
+    if (state.keys.has("KeyQ")) lt = 1;
+
+    // W3C Gamepad / PortableSDK
+    if (window.PortableSDK && typeof window.PortableSDK.input?.snapshot === "function") {
+      const snap = window.PortableSDK.input.snapshot();
+      source = "PortableSDK";
+      for (const b of snap.buttons || []) pressed.add(b);
+      [lx, ly, rx, ry] = snap.axes || [0, 0, 0, 0];
+      [lt, rt] = snap.triggers || [0, 0];
+    } else if (navigator.getGamepads) {
+      const pads = Array.from(navigator.getGamepads()).filter(Boolean);
+      const gp = pads[0];
+      if (gp) {
+        source = gp.id.slice(0, 26);
+        const dead = (v) => (Math.abs(v) < 0.12 ? 0 : v);
+        lx = dead(gp.axes[0] || 0);
+        ly = dead(gp.axes[1] || 0);
+        rx = dead(gp.axes[2] || 0);
+        ry = dead(gp.axes[3] || 0);
+        const btnMap = [
+          [0, "south"], [1, "east"], [2, "west"], [3, "north"],
+          [4, "l1"], [5, "r1"], [8, "select"], [9, "start"],
+          [10, "l3"], [11, "r3"], [12, "up"], [13, "down"], [14, "left"], [15, "right"]
+        ];
+        for (const [idx, name] of btnMap) {
+          if (gp.buttons[idx]?.pressed) pressed.add(name);
+        }
+        lt = gp.buttons[6]?.value ?? 0;
+        rt = gp.buttons[7]?.value ?? 0;
+      }
+    }
+
+    const justPressed = new Set();
+    for (const b of pressed) {
+      if (!state.prevButtons.has(b)) justPressed.add(b);
+    }
+    state.prevButtons = pressed;
+
+    // SELECT + START 800ms system chord demo
+    if (pressed.has("select") && pressed.has("start")) {
+      state.comboHoldMs += dtMs;
+      if (state.comboHoldMs >= 800 && state.mode === "play") {
+        state.mode = "pause";
+        state.comboHoldMs = 0;
+      }
+    } else {
+      state.comboHoldMs = 0;
+    }
+
+    state.inputDebug = { lx, ly, rx, ry, lt, rt, active: Array.from(pressed), source };
+    return { pressed, justPressed, lx, ly, rx, ry, lt, rt };
+  }
+
+  function resetGame() {
+    state.mode = "play";
+    state.score = 0;
+    state.hp = 3;
+    state.player = { x: 0.5, y: 0.72, vx: 0, vy: 0, dashCd: 0, fireCd: 0, invuln: 0 };
+    state.bullets = [];
+    state.targets = [];
+    state.sparks = [];
+    state.spawnTimer = 0.2;
+  }
+
+  function triggerHaptics(ms, strong) {
+    if (window.PortableSDK?.haptics?.play) {
+      window.PortableSDK.haptics.play({ durationMs: ms, strong, weak: strong * 0.5 }).catch(() => {});
+    }
+  }
+
+  function step(dt, inp) {
+    state.time += dt;
+    const confirmBtn = state.layout === "xbox" ? "south" : "east";
+    const cancelBtn = state.layout === "xbox" ? "east" : "south";
+
+    if (inp.justPressed.has("select") && !inp.pressed.has("start")) {
+      state.layout = state.layout === "xbox" ? "ns" : "xbox";
+    }
+    if (inp.justPressed.has("west")) {
+      state.showSafeZone = !state.showSafeZone;
+    }
+
+    if (state.mode === "title") {
+      if (inp.justPressed.has(confirmBtn)) resetGame();
+      return;
+    }
+
+    if (state.mode === "pause") {
+      if (inp.justPressed.has("up") || inp.justPressed.has("down")) {
+        state.menuIdx = (state.menuIdx + 1) % 2;
+      }
+      if (inp.justPressed.has(confirmBtn)) {
+        if (state.menuIdx === 0) state.mode = "play";
+        else state.mode = "title";
+      } else if (inp.justPressed.has(cancelBtn) || inp.justPressed.has("start")) {
+        state.mode = "play";
+      }
+      return;
+    }
+
+    if (state.mode === "gameover") {
+      if (inp.justPressed.has(confirmBtn)) resetGame();
+      else if (inp.justPressed.has(cancelBtn)) state.mode = "title";
+      return;
+    }
+
+    // Play state
+    if (inp.justPressed.has("start") && !inp.pressed.has("select")) {
+      state.mode = "pause";
+      state.menuIdx = 0;
+      return;
+    }
+
+    const p = state.player;
+    const speed = 0.52 + inp.lt * 0.28;
+    p.x = Math.min(0.92, Math.max(0.08, p.x + inp.lx * speed * dt));
+    p.y = Math.min(0.88, Math.max(0.18, p.y + inp.ly * speed * dt));
+    p.fireCd = Math.max(0, p.fireCd - dt);
+    p.dashCd = Math.max(0, p.dashCd - dt);
+    p.invuln = Math.max(0, p.invuln - dt);
+
+    if (inp.justPressed.has(cancelBtn) && p.dashCd <= 0) {
+      p.dashCd = 0.8;
+      p.invuln = 0.35;
+      p.x = Math.min(0.92, Math.max(0.08, p.x + (inp.lx || 0) * 0.14));
+      p.y = Math.min(0.88, Math.max(0.18, p.y + (inp.ly || -1) * 0.14));
+      triggerHaptics(35, 0.4);
+    }
+
+    const firing = inp.pressed.has(confirmBtn) || inp.rt > 0.25;
+    if (firing && p.fireCd <= 0) {
+      const rateScale = 1 - Math.min(0.55, inp.rt * 0.55);
+      p.fireCd = 0.18 * rateScale;
+      const aimX = Math.abs(inp.rx) > 0.2 || Math.abs(inp.ry) > 0.2 ? inp.rx : 0;
+      const aimY = Math.abs(inp.rx) > 0.2 || Math.abs(inp.ry) > 0.2 ? inp.ry : -1;
+      const mag = Math.hypot(aimX, aimY) || 1;
+      state.bullets.push({ x: p.x, y: p.y - 0.02, vx: (aimX / mag) * 0.95, vy: (aimY / mag) * 0.95 });
+    }
+
+    for (const b of state.bullets) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+    }
+    state.bullets = state.bullets.filter((b) => b.x > 0 && b.x < 1 && b.y > 0 && b.y < 1);
+
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+      state.spawnTimer = Math.max(0.32, 0.95 - state.score * 0.008);
+      state.targets.push({
+        x: 0.12 + Math.random() * 0.76,
+        y: 0.12,
+        vy: 0.18 + Math.random() * 0.14 + Math.min(0.15, state.score * 0.002),
+        r: 0.028
+      });
+    }
+
+    for (const t of state.targets) {
+      t.y += t.vy * dt;
+    }
+
+    // Bullet hits
+    for (let ti = state.targets.length - 1; ti >= 0; ti--) {
+      const t = state.targets[ti];
+      let hit = false;
+      for (let bi = state.bullets.length - 1; bi >= 0; bi--) {
+        const b = state.bullets[bi];
+        if (Math.hypot(t.x - b.x, t.y - b.y) < t.r + 0.015) {
+          state.bullets.splice(bi, 1);
+          hit = true;
+          break;
+        }
+      }
+      if (hit) {
+        state.score += 10;
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          localStorage.setItem("portable.hellovibe.best", String(state.highScore));
+        }
+        for (let k = 0; k < 8; k++) {
+          const ang = (Math.PI * 2 * k) / 8;
+          state.sparks.push({ x: t.x, y: t.y, vx: Math.cos(ang) * 0.3, vy: Math.sin(ang) * 0.3, life: 0.35 });
+        }
+        triggerHaptics(25, 0.3);
+        state.targets.splice(ti, 1);
+        continue;
+      }
+
+      if (p.invuln <= 0 && Math.hypot(t.x - p.x, t.y - p.y) < t.r + 0.025) {
+        state.targets.splice(ti, 1);
+        state.hp -= 1;
+        p.invuln = 1.0;
+        triggerHaptics(120, 0.85);
+        if (state.hp <= 0) {
+          state.mode = "gameover";
+        }
+      } else if (t.y > 0.94) {
+        state.targets.splice(ti, 1);
+      }
+    }
+
+    for (const s of state.sparks) {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= dt;
+    }
+    state.sparks = state.sparks.filter((s) => s.life > 0);
+  }
+
+  function render() {
+    const W = canvas.width;
+    const H = canvas.height;
+    const shortSide = Math.min(W, H);
+    const pad = Math.round(shortSide * 0.05);
+    const unit = shortSide / 360;
+
+    ctx.fillStyle = "#070b12";
+    ctx.fillRect(0, 0, W, H);
+
+    // Grid backdrop
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+    ctx.lineWidth = 1;
+    const stepPx = Math.max(24, Math.round(shortSide / 12));
+    for (let x = 0; x < W; x += stepPx) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += stepPx) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // 5% Safe Zone overlay
+    if (state.showSafeZone) {
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.35)";
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
+      ctx.setLineDash([]);
+    }
+
+    const sx = (nx) => pad + nx * (W - pad * 2);
+    const sy = (ny) => pad + ny * (H - pad * 2);
+
+    // Top HUD inside safe zone
+    ctx.fillStyle = "#f1f5f9";
+    ctx.font = `700 ${Math.round(16 * unit)}px system-ui, sans-serif`;
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillText(`HELLO VIBE  ·  ${W}×${H}  (${state.layout.toUpperCase()})`, pad + 8, pad + 6);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillText(`SCORE ${state.score}  ·  BEST ${state.highScore}  ·  HP ${"♥".repeat(Math.max(0, state.hp))}`, W - pad - 8, pad + 6);
+
+    // Playfield entities
+    if (state.mode === "play" || state.mode === "pause" || state.mode === "gameover") {
+      for (const b of state.bullets) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(sx(b.x), sy(b.y), Math.max(4, 4.5 * unit), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const t of state.targets) {
+        ctx.fillStyle = "#fb7185";
+        ctx.beginPath();
+        ctx.arc(sx(t.x), sy(t.y), t.r * shortSide, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const s of state.sparks) {
+        ctx.fillStyle = `rgba(251, 191, 36, ${Math.max(0, s.life * 2.5)})`;
+        ctx.fillRect(sx(s.x) - 3, sy(s.y) - 3, 6, 6);
+      }
+
+      const p = state.player;
+      ctx.fillStyle = p.invuln > 0 && Math.floor(state.time * 16) % 2 === 0 ? "#fbbf24" : "#34d399";
+      ctx.beginPath();
+      ctx.moveTo(sx(p.x), sy(p.y) - 14 * unit);
+      ctx.lineTo(sx(p.x) - 11 * unit, sy(p.y) + 10 * unit);
+      ctx.lineTo(sx(p.x) + 11 * unit, sy(p.y) + 10 * unit);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Live Hardware Stick & Trigger Telemetry strip (bottom safe zone)
+    const dbg = state.inputDebug;
+    const barY = H - pad - 28 * unit;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fillRect(pad + 6, barY - 4, W - pad * 2 - 12, 28 * unit);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = `600 ${Math.round(13 * unit)}px ui-monospace, monospace`;
+    ctx.textAlign = "left";
+    ctx.fillText(
+      `IN[${dbg.source}] L(${dbg.lx.toFixed(2)},${dbg.ly.toFixed(2)}) LT:${dbg.lt.toFixed(2)} RT:${dbg.rt.toFixed(2)} BTN:[${dbg.active.join(",") || "-"}]`,
+      pad + 14,
+      barY + 5 * unit
+    );
+
+    // Center modal cards (Title / Pause / GameOver)
+    if (state.mode !== "play") {
+      ctx.fillStyle = "rgba(7, 11, 18, 0.78)";
+      ctx.fillRect(0, 0, W, H);
+      const cw = Math.min(W - pad * 4, 460 * unit);
+      const ch = 180 * unit;
+      const cx = (W - cw) / 2;
+      const cy = (H - ch) / 2;
+      ctx.fillStyle = "#0f1726";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 3;
+      ctx.fillRect(cx, cy, cw, ch);
+      ctx.strokeRect(cx, cy, cw, ch);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.textAlign = "center";
+      ctx.font = `800 ${Math.round(24 * unit)}px system-ui, sans-serif`;
+      const heading =
+        state.mode === "title" ? "PORTABLE · HELLO VIBE" :
+        state.mode === "pause" ? "系统暂停 (SELECT+START 浮层演示)" :
+        `试炼结束 · 得分 ${state.score}`;
+      ctx.fillText(heading, W / 2, cy + 26 * unit);
+
+      ctx.font = `600 ${Math.round(15 * unit)}px system-ui, sans-serif`;
+      ctx.fillStyle = "#cbd5e1";
+      if (state.mode === "pause") {
+        ctx.fillStyle = state.menuIdx === 0 ? "#34d399" : "#94a3b8";
+        ctx.fillText(`${state.menuIdx === 0 ? "▶ " : ""}继续游玩`, W / 2, cy + 78 * unit);
+        ctx.fillStyle = state.menuIdx === 1 ? "#fb7185" : "#94a3b8";
+        ctx.fillText(`${state.menuIdx === 1 ? "▶ " : ""}返回主菜单`, W / 2, cy + 110 * unit);
+      } else {
+        ctx.fillText(`摇杆/十字键移动 · ${glyph("confirm")} / RT 射击 · ${glyph("cancel")} 冲刺`, W / 2, cy + 78 * unit);
+        ctx.fillStyle = "#34d399";
+        ctx.fillText(`按 ${glyph("confirm")} 开始  |  SELECT 切 Xbox/NS  |  ${glyph("safe")} 开关安全框`, W / 2, cy + 120 * unit);
+      }
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dtMs = Math.min(50, now - last);
+    last = now;
+    const inp = pollInput(dtMs);
+    step(dtMs / 1000, inp);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

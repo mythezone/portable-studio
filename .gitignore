@@ -1,0 +1,67 @@
+# macOS & OS artifacts
+.DS_Store
+Thumbs.db
+
+# Node / Web / MCP / SDK
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Python / Automation
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Android / Gradle / Native builds
+.gradle/
+local.properties
+*.apk
+*.aab
+*.apks
+
+# Firmware & ROM / Flashing images (never commit binary blobs)
+*.pac
+*.img
+*.bin
+*.7z
+*.7z.*
+*.zip
+*.tar.gz
+
+# Godot / Love2D build artifacts
+.godot/
+*.pck
+*.love
+
+# Secrets & local runtime state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+
+# Worktrees & scratch
+.worktrees/
+tmp/
+
+# Simulator VM images & local runtime state
+simulator/.vm-cache/
+simulator/.state/
+*.qcow2
+*.iso
+*.fd
+
+# Portable Studio macOS build & distribution artifacts
+.build/
+studio/macos/PortableStudio/.build/
+studio/macos/dist/
+*.app/
+*.dmg
+*.pkg
+*.iconset/
+

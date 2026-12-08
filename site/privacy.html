@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portable Studio 隐私政策 / Privacy Policy</title>
+  <link rel="icon" type="image/png" href="assets/icon-1024.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="index.html">
+        <img src="assets/icon-1024.png" alt="Portable Studio Icon" />
+        <span>Portable Studio</span>
+        <span class="serial-tag">PRIVACY</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">返回首页</a>
+        <a href="https://github.com/mythezone/portable-studio" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="band-light">
+      <div class="container">
+        <div class="paper-box">
+          <div class="mono" style="font-size: 12px; color: var(--ink-muted); margin-bottom: 6px;">EFFECTIVE DATE: 2026 · APPLIES TO MACOS & WEB PORTAL</div>
+          <h1 style="margin-top: 0;">Portable Studio 隐私政策（Privacy Policy）</h1>
+
+          <h3>1. 零遥测、零追踪与零广告（No Tracking / No Analytics）</h3>
+          <p>
+            Portable Studio 桌面应用及本下载网站均不集成任何第三方分析 SDK、广告标识符（IDFA）、崩溃遥测上传服务或用户画像追踪机制。
+            对应声明已随应用写入 Apple <code>PrivacyInfo.xcprivacy</code> 清单：<code>NSPrivacyTracking = false</code>。
+          </p>
+
+          <h3>2. 本地文件与工作区数据归属（Local-First Workspace Data）</h3>
+          <p>
+            你通过 macOS 系统文件选择器打开的项目文件夹、素材文件及生成的游戏工程始终保存在你的本地磁盘中。
+            Portable Studio 不会在未经你明确触发的情况下上传、备份或扫描其他目录文件。
+          </p>
+
+          <h3>3. AI Harness CLI 与本地 Loopback Companion Bridge</h3>
+          <p>
+            当你主动输入自然语言构建指令并选择特定的本地 Harness CLI（如 <code>codex</code>、<code>claude</code>、<code>agy</code>、
+            <code>grok</code>、<code>kimi</code>、<code>codexhost</code>）或本地 <code>127.0.0.1:18420</code> Companion Bridge 时，
+            你的指令与选定工作区上下文仅会发送给你所选择的 CLI / 模型提供商；该数据流完全受你本机对应账号与服务商条款约束，
+            Portable Studio 开发者服务器既不中转也不留存任何请求内容。
+          </p>
+
+          <h3>4. 局域网掌机同步权限（NSLocalNetworkUsageDescription）</h3>
+          <p>
+            当你在“Playtest & Ship”阶段连接局域网内的开源掌机（例如 RG351P 或本地仿真器）时，macOS 会请求局域网访问权限，
+            仅用于将构建产物推送到你指定的掌机 IP 或发现本地调试桥接服务。
+          </p>
+
+          <h3>5. 联系方式</h3>
+          <p>
+            如对本隐私政策或 App Store 合规有任何疑问，请通过 GitHub 仓库 Issue 联系维护者：
+            <a href="https://github.com/mythezone/portable-studio/issues" target="_blank" rel="noopener noreferrer">
+              https://github.com/mythezone/portable-studio/issues
+            </a>。
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

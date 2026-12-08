@@ -1,0 +1,1 @@
+9ffc6b272c8ca3ddaf2a1e23de21b1946efb76aadd5b48f202e56c17f9d9118b  PortableStudio-0.1.0-macOS-arm64.dmg

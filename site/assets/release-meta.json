@@ -1,0 +1,14 @@
+{
+  "appName": "Portable Studio",
+  "bundleIdentifier": "com.muiao.portable.studio",
+  "version": "0.1.0",
+  "buildNumber": "1",
+  "arch": "arm64",
+  "dmgFilename": "PortableStudio-0.1.0-macOS-arm64.dmg",
+  "dmgDownloadUrl": "https://github.com/mythezone/portable-studio/releases/download/v0.1.0/PortableStudio-0.1.0-macOS-arm64.dmg",
+  "sha256": "9ffc6b272c8ca3ddaf2a1e23de21b1946efb76aadd5b48f202e56c17f9d9118b",
+  "sizeBytes": 1031148,
+  "signingMode": "ad-hoc",
+  "minimumSystemVersion": "14.0",
+  "builtAt": "2026-12-08T12:52:38Z"
+}

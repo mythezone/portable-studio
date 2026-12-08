@@ -1,0 +1,322 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mythezone/portable-studio/raw/main/schemas/portable.mcp.schema.json",
+  "title": "Portable MCP Tool & Protocol Schemas v1",
+  "description": "Draft 2020-12 JSON Schemas for portable-mcp (MCP 2025-11-25 baseline) tool inputs/outputs, device profiles, gamepad input events, and feedback payloads.",
+  "$defs": {
+    "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,96}$" },
+    "id": { "type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$" },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "ver": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "path": { "type": "string", "maxLength": 240, "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$" },
+    "n": { "type": "integer", "minimum": 0 },
+    "dim": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
+    "names": { "type": "array", "items": { "$ref": "#/$defs/key" }, "uniqueItems": true },
+    "kind": { "enum": ["app", "game"] },
+    "rt": { "enum": ["web", "love", "tic80", "gba", "godot", "apk"] },
+    "os": { "enum": ["android", "linux"] },
+    "channel": { "enum": ["beta", "stable"] },
+    "button": {
+      "enum": ["south", "east", "west", "north", "up", "down", "left", "right", "l1", "r1", "l3", "r3", "select", "start"]
+    },
+    "tick": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["atMs", "button", "down"],
+          "properties": {
+            "atMs": { "$ref": "#/$defs/tick" },
+            "button": { "$ref": "#/$defs/button" },
+            "down": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["atMs", "axis", "value"],
+          "properties": {
+            "atMs": { "$ref": "#/$defs/tick" },
+            "axis": { "enum": ["lx", "ly", "rx", "ry"] },
+            "value": { "type": "number", "minimum": -1, "maximum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["atMs", "axis", "value"],
+          "properties": {
+            "atMs": { "$ref": "#/$defs/tick" },
+            "axis": { "enum": ["lt", "rt"] },
+            "value": { "$ref": "#/$defs/unit" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["atMs", "touch", "pointer", "x", "y"],
+          "properties": {
+            "atMs": { "$ref": "#/$defs/tick" },
+            "touch": { "enum": ["down", "move", "up", "cancel"] },
+            "pointer": { "type": "integer", "minimum": 0, "maximum": 9 },
+            "x": { "$ref": "#/$defs/unit" },
+            "y": { "$ref": "#/$defs/unit" }
+          }
+        }
+      ]
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "tMs", "buttons", "axes", "triggers", "touches"],
+      "properties": {
+        "seq": { "$ref": "#/$defs/n" },
+        "tMs": { "$ref": "#/$defs/n" },
+        "buttons": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/button" } },
+        "axes": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number", "minimum": -1, "maximum": 1 } },
+        "triggers": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/unit" } },
+        "touches": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pointer", "x", "y"],
+            "properties": {
+              "pointer": { "type": "integer", "minimum": 0, "maximum": 9 },
+              "x": { "$ref": "#/$defs/unit" },
+              "y": { "$ref": "#/$defs/unit" }
+            }
+          }
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os", "model", "soc", "firmware", "abi", "screen", "layout", "confirm", "runtimes", "caps", "scopes"],
+      "properties": {
+        "os": { "$ref": "#/$defs/os" },
+        "model": { "type": "string" },
+        "soc": { "type": "string" },
+        "firmware": { "type": "string" },
+        "abi": { "type": "string" },
+        "screen": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["w", "h", "hz", "insets"],
+          "properties": {
+            "w": { "$ref": "#/$defs/dim" },
+            "h": { "$ref": "#/$defs/dim" },
+            "hz": { "type": "number", "exclusiveMinimum": 0 },
+            "insets": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "$ref": "#/$defs/n" } }
+          }
+        },
+        "layout": { "enum": ["xbox", "ns", "custom", "unknown"] },
+        "confirm": { "enum": ["south", "east"] },
+        "runtimes": { "type": "array", "items": { "type": "string" } },
+        "caps": { "$ref": "#/$defs/names" },
+        "scopes": { "$ref": "#/$defs/names" }
+      }
+    },
+    "peer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId", "route", "state"],
+      "properties": {
+        "deviceId": { "$ref": "#/$defs/key" },
+        "route": { "enum": ["lan", "tailnet"] },
+        "state": { "enum": ["unpaired", "ready", "offline"] },
+        "profile": { "$ref": "#/$defs/profile" }
+      },
+      "if": { "properties": { "state": { "const": "ready" } } },
+      "then": { "required": ["profile"] },
+      "else": { "not": { "required": ["profile"] } }
+    },
+    "log": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "tMs", "source", "level", "message"],
+      "properties": {
+        "seq": { "$ref": "#/$defs/n" },
+        "tMs": { "$ref": "#/$defs/n" },
+        "source": { "enum": ["js", "lua", "godot", "logcat", "hub", "apk"] },
+        "level": { "enum": ["debug", "info", "warn", "error", "fatal"] },
+        "message": { "type": "string", "maxLength": 8192 }
+      }
+    },
+    "metric": { "type": ["number", "null"], "minimum": 0 },
+    "perf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frames", "fps", "p95FrameMs", "rssMiB"],
+      "properties": {
+        "frames": { "$ref": "#/$defs/n" },
+        "fps": { "$ref": "#/$defs/metric" },
+        "p95FrameMs": { "$ref": "#/$defs/metric" },
+        "rssMiB": { "$ref": "#/$defs/metric" }
+      }
+    },
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri", "sha256", "w", "h", "tMs"],
+      "properties": {
+        "uri": { "type": "string", "pattern": "^portable://feedback/[A-Za-z0-9_-]+/frame\\.png$" },
+        "sha256": { "$ref": "#/$defs/hash" },
+        "w": { "$ref": "#/$defs/dim" },
+        "h": { "$ref": "#/$defs/dim" },
+        "tMs": { "$ref": "#/$defs/n" }
+      }
+    },
+    "manifest": {
+      "$ref": "./portable.manifest.schema.json#/$defs/manifest"
+    },
+    "DiscoverIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "route": { "enum": ["lan", "tailnet", "all"], "default": "all" },
+        "timeoutMs": { "type": "integer", "minimum": 100, "maximum": 10000, "default": 2000 }
+      }
+    },
+    "DiscoverOut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["devices"],
+      "properties": {
+        "devices": { "type": "array", "items": { "$ref": "#/$defs/peer" } }
+      }
+    },
+    "ScaffoldIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "runtime", "deviceId"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "kind": { "$ref": "#/$defs/kind" },
+        "runtime": { "$ref": "#/$defs/rt" },
+        "deviceId": { "$ref": "#/$defs/key" }
+      }
+    },
+    "ScaffoldOut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "manifest", "created"],
+      "properties": {
+        "root": { "$ref": "#/$defs/path" },
+        "manifest": { "$ref": "#/$defs/manifest" },
+        "created": { "type": "boolean" }
+      }
+    },
+    "PushIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceId", "id", "variant", "mode", "base", "requestId"],
+      "properties": {
+        "deviceId": { "$ref": "#/$defs/key" },
+        "id": { "$ref": "#/$defs/id" },
+        "variant": { "$ref": "#/$defs/key" },
+        "mode": { "enum": ["dev", "candidate"] },
+        "base": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/hash" }] },
+        "requestId": { "$ref": "#/$defs/key" }
+      }
+    },
+    "PushOut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "revision", "transfer", "activation", "bytes", "elapsedMs", "firstFrame"],
+      "properties": {
+        "runId": { "$ref": "#/$defs/key" },
+        "revision": { "$ref": "#/$defs/hash" },
+        "transfer": { "enum": ["reuse", "delta", "full"] },
+        "activation": { "enum": ["hot", "reload", "restart", "install"] },
+        "bytes": { "$ref": "#/$defs/n" },
+        "elapsedMs": { "$ref": "#/$defs/n" },
+        "firstFrame": { "enum": ["observed", "reported", "unavailable"] }
+      }
+    },
+    "InputIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "requestId", "events"],
+      "properties": {
+        "runId": { "$ref": "#/$defs/key" },
+        "requestId": { "$ref": "#/$defs/key" },
+        "events": { "type": "array", "minItems": 1, "maxItems": 256, "items": { "$ref": "#/$defs/event" } }
+      }
+    },
+    "InputOut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "applied", "lastSeq", "backend"],
+      "properties": {
+        "runId": { "$ref": "#/$defs/key" },
+        "applied": { "$ref": "#/$defs/n" },
+        "lastSeq": { "$ref": "#/$defs/n" },
+        "backend": { "enum": ["runtime", "instrumented-apk"] }
+      }
+    },
+    "FeedbackIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId"],
+      "properties": {
+        "runId": { "$ref": "#/$defs/key" },
+        "afterSeq": { "$ref": "#/$defs/n" },
+        "logCursor": { "$ref": "#/$defs/n" },
+        "windowMs": { "type": "integer", "minimum": 100, "maximum": 10000, "default": 1000 }
+      }
+    },
+    "FeedbackOut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidenceId", "runId", "revision", "t0Ms", "t1Ms", "inputSeq", "shot", "logs", "nextCursor", "lostLogs", "perf", "input", "issues"],
+      "properties": {
+        "evidenceId": { "$ref": "#/$defs/key" },
+        "runId": { "$ref": "#/$defs/key" },
+        "revision": { "$ref": "#/$defs/hash" },
+        "t0Ms": { "$ref": "#/$defs/n" },
+        "t1Ms": { "$ref": "#/$defs/n" },
+        "inputSeq": { "$ref": "#/$defs/n" },
+        "shot": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/shot" }] },
+        "logs": { "type": "array", "maxItems": 256, "items": { "$ref": "#/$defs/log" } },
+        "nextCursor": { "$ref": "#/$defs/n" },
+        "lostLogs": { "$ref": "#/$defs/n" },
+        "perf": { "$ref": "#/$defs/perf" },
+        "input": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/frame" }] },
+        "issues": { "$ref": "#/$defs/names" }
+      }
+    },
+    "PublishIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "variant", "revision", "registry", "channel", "expectedSerial", "evidenceIds", "requestId"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "variant": { "$ref": "#/$defs/key" },
+        "revision": { "$ref": "#/$defs/hash" },
+        "registry": { "$ref": "#/$defs/key" },
+        "channel": { "$ref": "#/$defs/channel" },
+        "expectedSerial": { "$ref": "#/$defs/n" },
+        "evidenceIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/key" } },
+        "requestId": { "$ref": "#/$defs/key" }
+      }
+    },
+    "PublishOut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "serial", "release", "version", "revision"],
+      "properties": {
+        "state": { "enum": ["published", "existing"] },
+        "serial": { "$ref": "#/$defs/n" },
+        "release": { "type": "string", "format": "uri" },
+        "version": { "$ref": "#/$defs/ver" },
+        "revision": { "$ref": "#/$defs/hash" }
+      }
+    }
+  }
+}

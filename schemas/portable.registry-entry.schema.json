@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mythezone/portable-studio/raw/main/schemas/portable.registry-entry.schema.json",
+  "title": "Portable Registry Package Entry v1",
+  "description": "Single-file PR registration descriptor under registry/packages/<id>.json for CodexHost-style PR submission and continuous upstream tracking.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "title", "author", "description", "kind", "runtime", "category", "source", "install"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": {
+      "type": "string",
+      "maxLength": 120,
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$"
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "author": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 280 },
+    "kind": { "enum": ["app", "game"] },
+    "runtime": { "enum": ["love", "tic80", "gba", "web"] },
+    "category": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,32}$"
+      }
+    },
+    "consoles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "RG351P",
+          "RG35XX",
+          "RG406H",
+          "RG556",
+          "RG Cube",
+          "Linux-RK3326",
+          "Linux-H700",
+          "Linux-RPi4",
+          "Linux-RPi5",
+          "DIY-RPi",
+          "Android-T820",
+          "Android-Snapdragon"
+        ]
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "repoUrl", "track"],
+      "properties": {
+        "type": { "enum": ["monorepo", "git"] },
+        "repoUrl": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/.+"
+        },
+        "subpath": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$"
+        },
+        "track": { "enum": ["monorepo", "latest_release", "latest_tag", "branch"] },
+        "branch": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "assetPattern": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "monorepo" } } },
+          "then": {
+            "required": ["subpath"],
+            "properties": { "track": { "const": "monorepo" } }
+          }
+        },
+        {
+          "if": { "properties": { "track": { "const": "branch" } } },
+          "then": { "required": ["branch"] }
+        }
+      ]
+    },
+    "install": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetDir", "entryFile"],
+      "properties": {
+        "targetDir": { "enum": ["%PORTS%", "%TIC80%", "%GBA%", "%APPS%"] },
+        "entryFile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$"
+        },
+        "launchScript": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        }
+      }
+    },
+    "h5PreviewUrl": {
+      "type": "string",
+      "pattern": "^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/.+"
+    }
+  }
+}

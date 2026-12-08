@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "portable.games.hellovibe",
+  "name": "Hello Vibe · 手柄脉冲试炼",
+  "kind": "game",
+  "version": "0.1.0",
+  "variant": "web",
+  "platforms": ["android", "linux"],
+  "runtime": {
+    "type": "web",
+    "version": "portable-web-1"
+  },
+  "entry": "index.html",
+  "display": {
+    "orientation": "landscape",
+    "fit": "reflow",
+    "aspects": ["4:3", "1:1", "16:9"],
+    "fps": 60
+  },
+  "controls": {
+    "navigation": "gamepad",
+    "mapping": "physical-v1",
+    "touch": "optional",
+    "requiredCaps": []
+  },
+  "permissions": {
+    "grants": ["storage_local", "haptics", "social_friends", "netplay_p2p", "achievements"],
+    "origins": []
+  },
+  "ota": {
+    "registry": "portable-official",
+    "channel": "beta",
+    "saveFormat": 1
+  },
+  "sharing": {
+    "mode": "free_p2p",
+    "allowRemix": true
+  },
+  "social": {
+    "presence": true,
+    "netplay": {
+      "mode": "hybrid_auto",
+      "maxPlayers": 2,
+      "joinPolicy": "proximity_tap"
+    }
+  },
+  "achievements": [
+    {
+      "id": "first_pulse",
+      "title": "初次脉冲",
+      "description": "完成一局 Hello Vibe 手柄脉冲试炼并保存成绩。",
+      "points": 10,
+      "tier": "bronze"
+    },
+    {
+      "id": "combo_master",
+      "title": "零延迟大师",
+      "description": "在一局试炼中达成 20 连击且无误触。",
+      "points": 30,
+      "tier": "silver"
+    }
+  ]
+}

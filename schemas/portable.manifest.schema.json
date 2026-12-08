@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mythezone/portable-studio/raw/main/schemas/portable.manifest.schema.json",
+  "title": "Portable App & Game Manifest v1",
+  "description": "Schema for portable.manifest.json inside every standalone directory under apps/<slug>/ or games/<slug>/.",
+  "type": "object",
+  "$ref": "#/$defs/manifest",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,96}$"
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 120,
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "ver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "path": {
+      "type": "string",
+      "maxLength": 240,
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$"
+    },
+    "names": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/key" },
+      "uniqueItems": true
+    },
+    "kind": {
+      "enum": ["app", "game"]
+    },
+    "rt": {
+      "enum": ["web", "love", "tic80", "gba", "godot", "apk"]
+    },
+    "os": {
+      "enum": ["android", "linux"]
+    },
+    "channel": {
+      "enum": ["beta", "stable"]
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "version"],
+      "properties": {
+        "type": { "$ref": "#/$defs/rt" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "package": { "$ref": "#/$defs/id" },
+        "versionCode": { "type": "integer", "minimum": 1, "maximum": 2100000000 },
+        "minApi": { "type": "integer", "minimum": 1 },
+        "signer": { "$ref": "#/$defs/hash" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "love" } } },
+          "then": { "properties": { "version": { "const": "11.5" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "web" } } },
+          "then": { "properties": { "version": { "const": "portable-web-1" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "gba" } } },
+          "then": { "properties": { "version": { "const": "mgba-1" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "godot" } } },
+          "then": { "properties": { "version": { "pattern": "^4\\.[0-9]+\\.[0-9]+$" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "apk" } } },
+          "then": {
+            "required": ["package", "versionCode", "minApi", "signer"],
+            "properties": { "version": { "const": "android-1" } }
+          },
+          "else": {
+            "propertyNames": { "enum": ["type", "version"] }
+          }
+        }
+      ]
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["orientation", "fit", "aspects", "fps"],
+      "properties": {
+        "orientation": { "enum": ["landscape", "adaptive"] },
+        "fit": { "enum": ["reflow", "contain", "integer"] },
+        "aspects": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["4:3", "3:2", "1:1", "16:9"] }
+        },
+        "fps": { "enum": [30, 60, 120] }
+      }
+    },
+    "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["navigation", "mapping", "touch", "requiredCaps"],
+      "properties": {
+        "navigation": { "const": "gamepad" },
+        "mapping": { "const": "physical-v1" },
+        "touch": { "enum": ["none", "optional"] },
+        "requiredCaps": { "$ref": "#/$defs/names" }
+      }
+    },
+    "perms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grants", "origins"],
+      "properties": {
+        "grants": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "storage_local",
+              "storage_cloud",
+              "haptics",
+              "gyro",
+              "net_fetch",
+              "social_profile",
+              "social_friends",
+              "netplay_p2p",
+              "netplay_relay",
+              "achievements"
+            ]
+          }
+        },
+        "origins": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "pattern": "^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$"
+          }
+        }
+      },
+      "if": { "properties": { "grants": { "contains": { "const": "net_fetch" } } } },
+      "then": { "properties": { "origins": { "minItems": 1 } } },
+      "else": { "properties": { "origins": { "maxItems": 0 } } }
+    },
+    "ota": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registry", "channel", "saveFormat"],
+      "properties": {
+        "registry": { "$ref": "#/$defs/key" },
+        "channel": { "$ref": "#/$defs/channel" },
+        "saveFormat": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "sharing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "allowRemix"],
+      "properties": {
+        "mode": { "enum": ["free_p2p", "guest_pass", "account_bound"] },
+        "guestTrialMinutes": { "type": "integer", "minimum": 0, "maximum": 120 },
+        "allowRemix": { "type": "boolean" }
+      }
+    },
+    "social": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["presence", "netplay"],
+      "properties": {
+        "presence": { "type": "boolean" },
+        "netplay": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "maxPlayers"],
+          "properties": {
+            "mode": { "enum": ["none", "lan_p2p", "hybrid_auto", "cloud_relay"] },
+            "maxPlayers": { "type": "integer", "minimum": 1, "maximum": 16 },
+            "joinPolicy": { "enum": ["invite_only", "friends_open", "proximity_tap"] }
+          }
+        }
+      }
+    },
+    "achievementItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description", "points", "tier"],
+      "properties": {
+        "id": { "$ref": "#/$defs/key" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "points": { "type": "integer", "enum": [5, 10, 15, 30, 50, 100] },
+        "tier": { "enum": ["bronze", "silver", "gold", "platinum"] },
+        "secret": { "type": "boolean" }
+      }
+    },
+    "achievements": {
+      "type": "array",
+      "maxItems": 128,
+      "items": { "$ref": "#/$defs/achievementItem" }
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "id",
+        "name",
+        "kind",
+        "version",
+        "variant",
+        "platforms",
+        "runtime",
+        "entry",
+        "display",
+        "controls",
+        "permissions",
+        "ota"
+      ],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "kind": { "$ref": "#/$defs/kind" },
+        "version": { "$ref": "#/$defs/ver" },
+        "variant": { "$ref": "#/$defs/key" },
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/os" }
+        },
+        "runtime": { "$ref": "#/$defs/engine" },
+        "entry": { "$ref": "#/$defs/path" },
+        "display": { "$ref": "#/$defs/display" },
+        "controls": { "$ref": "#/$defs/controls" },
+        "permissions": { "$ref": "#/$defs/perms" },
+        "ota": { "$ref": "#/$defs/ota" },
+        "sharing": { "$ref": "#/$defs/sharing" },
+        "social": { "$ref": "#/$defs/social" },
+        "achievements": { "$ref": "#/$defs/achievements" }
+      },
+      "if": {
+        "properties": {
+          "runtime": { "properties": { "type": { "const": "apk" } } }
+        }
+      },
+      "then": {
+        "properties": { "platforms": { "const": ["android"] } }
+      }
+    }
+  }
+}

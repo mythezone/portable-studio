@@ -1,0 +1,53 @@
+#cloud-config
+hostname: rg351p-sim
+users:
+  - name: ark
+    groups: [sudo, video, audio, input, render]
+    shell: /bin/bash
+    lock_passwd: false
+    plain_text_passwd: ark
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+
+ssh_pwauth: true
+
+package_update: true
+packages:
+  - love
+  - libsdl2-2.0-0
+  - alsa-utils
+  - evtest
+  - joystick
+  - python3
+  - rsync
+  - curl
+  - kmod
+
+write_files:
+  - path: /etc/modules-load.d/portable-sim.conf
+    content: |
+      uinput
+
+  - path: /etc/systemd/system/portable-uinput-pad.service
+    content: |
+      [Unit]
+      Description=RG351P Virtual /dev/uinput Gamepad Daemon
+      After=systemd-modules-load.service
+
+      [Service]
+      Type=simple
+      ExecStartPre=/bin/sh -c 'modprobe uinput || true'
+      ExecStartPre=/usr/bin/python3 /workspace/simulator/simctl.py init --root /run/portable-sim
+      ExecStart=/usr/bin/python3 /workspace/simulator/guest/uinput_rg351p_pad.py --daemon --bind 0.0.0.0 --port 8352
+      Restart=on-failure
+      RestartSec=2
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - mkdir -p /workspace
+  - grep -q 'mount_tag=portable' /etc/fstab || echo 'portable /workspace 9p trans=virtio,version=9p2000.L,rw,_netdev 0 0' >> /etc/fstab
+  - mount -a || true
+  - modprobe uinput || true
+  - systemctl daemon-reload
+  - systemctl enable --now portable-uinput-pad.service || true

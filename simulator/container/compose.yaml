@@ -1,0 +1,18 @@
+services:
+  rg351p:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    platform: linux/arm64
+    container_name: portable-rg351p-sandbox
+    cpus: 4.0
+    mem_limit: 1024m
+    memswap_limit: 1024m
+    environment:
+      - PORTABLE_SYSFS_ROOT=/tmp/portable-rg351p-sim
+      - PORTABLE_FORCE_LINUX_PROBE=1
+      - PORTABLE_HW_REPORT=/tmp/portable-hw-report.json
+      - SDL_AUDIODRIVER=dummy
+    volumes:
+      - ../..:/workspace
+    command: ["selftest"]
